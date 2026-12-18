@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<meta name="description" content="Интерактивный экзаменационный тренажёр по анатомии человека: 247 вопросов, 8 разделов, адаптивная выборка.">
+<title>Анатомия человека — экзаменационный тренажёр (247 вопросов)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<canvas id="spaceStatic" aria-hidden="true"></canvas>
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="ambient" aria-hidden="true"></div>
+
+<div class="auth-gate" id="authGate" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <form class="auth-card glass" id="authForm" novalidate>
+    <div class="eyebrow"><span class="pulse-dot"></span>Доступ к тренажёру</div>
+    <h2 class="auth-title" id="authTitle">Анатомия <span>человека</span></h2>
+    <p class="auth-sub">Введите индивидуальный одноразовый код, чтобы открыть доступ к 247 вопросам.</p>
+    <input class="auth-input" id="authCodeInput" type="text" placeholder="ANAT-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    <div class="auth-error" id="authError" aria-live="polite"></div>
+    <button class="btn btn-primary btn-wide" id="authSubmit" type="submit"><span>Активировать доступ</span><span aria-hidden="true">→</span></button>
+  </form>
+</div>
+
+<div class="scroll-root" id="scrollRoot">
+<div class="app" id="app">
+
+  <section class="screen is-active" id="screen-menu" data-screen="menu" aria-label="Главное меню">
+    <header class="menu-header">
+      <div class="brand">
+        <div class="eyebrow"><span class="pulse-dot"></span>Exam trainer · 1 курс</div>
+        <h1>Анатомия <span>человека</span></h1>
+        <p class="brand-sub">247 вопросов · 8 разделов · Остеология и миология</p>
+      </div>
+      <div class="quote-card" id="quoteCard" aria-live="polite">
+        <span class="quote-glyph" aria-hidden="true">“</span>
+        <blockquote id="quoteText">Врач без анатомии — не только бесполезен, но и вреден.</blockquote>
+        <cite id="quoteAuthor">Е. О. Мухин</cite>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost history-btn" type="button" data-action="history" aria-label="История прохождений" title="История прохождений"><svg class="history-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3v5.1l3.3 2"/></svg><span>История</span><span class="btn-arrow" aria-hidden="true">↗</span></button>
+      </div>
+    </header>
+
+    <main class="menu-body">
+      <div class="mode-grid" aria-label="Режимы тренировки">
+        <button class="mode-card mode-card-test" type="button" data-action="start-test">
+          <span class="mode-top"><span class="mode-icon" aria-hidden="true">◎</span><span class="mode-chip">25 вопросов</span></span>
+          <span class="mode-title">Тест <em>(25 вопросов)</em></span>
+          <span class="mode-desc">Взвешенная выборка, живой таймер, разбор ошибок и ранг.</span>
+          <span class="mode-go">Начать <span aria-hidden="true">→</span></span>
+        </button>
+        <button class="mode-card mode-card-marathon" type="button" data-action="open-marathon">
+          <span class="mode-top"><span class="mode-icon" aria-hidden="true">▲</span><span class="mode-chip">50–247</span></span>
+          <span class="mode-title">Марафон</span>
+          <span class="mode-desc">Длинная дистанция на выносливость. Темп, стрик и точность.</span>
+          <span class="mode-go">Настроить <span aria-hidden="true">→</span></span>
+        </button>
+        <button class="mode-card mode-card-topics" type="button" data-action="open-topics">
+          <span class="mode-top"><span class="mode-icon" aria-hidden="true">▦</span><span class="mode-chip">8 разделов</span></span>
+          <span class="mode-title">По темам</span>
+          <span class="mode-desc">Точечная работа над разделом. Процент знания по фактическим ответам.</span>
+          <span class="mode-go">Выбрать тему <span aria-hidden="true">→</span></span>
+        </button>
+        <button class="mode-card mode-card-marked" type="button" data-action="open-marked">
+          <span class="mode-top"><span class="mode-icon" aria-hidden="true">☆</span><span class="mode-chip"><span id="markedBadge" class="badge">0</span> сохранено</span></span>
+          <span class="mode-title">Отмеченные<span class="sm-hide"> вопросы</span></span>
+          <span class="mode-desc">Личный банк сложных формулировок. Повторяйте без подсказок.</span>
+          <span class="mode-go">Открыть банк <span aria-hidden="true">→</span></span>
+        </button>
+      </div>
+
+      <section class="records-panel glass" aria-labelledby="recordsTitle">
+        <div class="records-head">
+          <div class="records-title-wrap">
+            <div class="eyebrow">Личный прогресс</div>
+            <h2 id="recordsTitle">Лучший результат</h2>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Тип рекорда">
+            <button class="seg-btn is-active" type="button" role="tab" aria-selected="true" data-action="record-tab" data-tab="test">Обычный тест</button>
+            <button class="seg-btn" type="button" role="tab" aria-selected="false" data-action="record-tab" data-tab="marathon">Марафон</button>
+          </div>
+        </div>
+        <div class="record-panel" id="recordPanel" role="tabpanel"></div>
+      </section>
+
+      <footer class="menu-footer">
+        <a class="telegram-link glass" href="https://t.me/LSD_616" target="_blank" rel="noopener noreferrer" aria-label="Telegram — профиль @LSD_616">
+          <span class="tg-mark" aria-hidden="true">✈</span>
+          <span class="tg-copy"><strong>Telegram</strong><small>Профиль автора · @LSD_616</small></span>
+          <span class="btn-arrow" aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </main>
+  </section>
+
+  <section class="screen" id="screen-marathon" data-screen="marathon" aria-label="Настройка марафона">
+    <div class="subhead">
+      <button class="btn btn-back" type="button" data-action="back-menu"><span aria-hidden="true">←</span> Назад</button>
+      <div class="subhead-titles"><div class="eyebrow">Режим выносливости</div><h2>Марафон</h2></div>
+      <div class="subhead-spacer" aria-hidden="true"></div>
+    </div>
+    <div class="marathon-layout">
+      <div class="marathon-copy">
+        <span class="hero-kicker">Дистанция</span>
+        <h3>Сколько вопросов <span>выдержишь?</span></h3>
+        <p>Длинная сессия без права на скуку. Каждый ответ влияет на выбор следующего: ошибки и медленные ответы поднимают сложные вопросы, быстрые — снижают приоритет лёгких.</p>
+        <ul class="feature-list">
+          <li><span>01</span>Взвешенная выборка по всей базе</li>
+          <li><span>02</span>Ротация правильного ответа</li>
+          <li><span>03</span>Живой таймер на performance.now()</li>
+        </ul>
+      </div>
+      <div class="marathon-card glass">
+        <div class="field-head"><span class="field-label">Количество вопросов</span><span class="field-range">50 — 247</span></div>
+        <div class="marathon-display"><span id="marathonDisplay" data-value="100">100</span><span class="unit">вопросов</span></div>
+        <div class="slider-row">
+          <button class="step-btn" type="button" data-action="marathon-step" data-step="-5" aria-label="Минус 5 вопросов">−</button>
+          <input id="marathonRange" class="range" type="range" min="50" max="247" step="5" value="100" aria-label="Количество вопросов в марафоне">
+          <button class="step-btn" type="button" data-action="marathon-step" data-step="5" aria-label="Плюс 5 вопросов">+</button>
+        </div>
+        <div class="range-scale"><span>50</span><span>150</span><span>247</span></div>
+        <div class="marathon-input-row">
+          <label for="marathonInput">Точное значение</label>
+          <input id="marathonInput" class="number-input" type="number" min="50" max="247" step="5" value="100" inputmode="numeric" autocomplete="off">
+        </div>
+        <button class="btn btn-primary btn-wide" type="button" data-action="start-marathon"><span>Начать марафон</span><span aria-hidden="true">→</span></button>
+        <p class="hint">Шаг слайдера — 5 вопросов. Ввод вручную принимает целые числа от 50 до 247.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-topics" data-screen="topics" aria-label="Разделы анатомии">
+    <div class="subhead">
+      <button class="btn btn-back" type="button" data-action="back-menu"><span aria-hidden="true">←</span> В меню</button>
+      <div class="subhead-titles"><div class="eyebrow">9 фундаментальных разделов</div><h2>По темам</h2></div>
+      <div class="subhead-spacer" aria-hidden="true"></div>
+    </div>
+    <p class="section-lead">Процент освоения считается по всем вопросам раздела: учитывается точность ответов на каждый вопрос темы (непройденные вопросы дают 0%).</p>
+    <div class="topic-grid" id="topicGrid"></div>
+  </section>
+
+  <section class="screen" id="screen-topic" data-screen="topic" aria-label="Предпросмотр темы">
+    <div class="subhead">
+      <button class="btn btn-back" type="button" data-action="back-topics"><span aria-hidden="true">←</span> К темам</button>
+      <div class="subhead-titles"><div class="eyebrow">Точечная тренировка</div><h2>Раздел</h2></div>
+      <div class="subhead-spacer" aria-hidden="true"></div>
+    </div>
+    <div class="topic-preview glass">
+      <div class="topic-preview-head">
+        <div class="topic-code" id="topicPreviewIndex">01</div>
+        <div class="topic-preview-copy">
+          <span class="topic-preview-count" id="topicPreviewCount">46 вопросов</span>
+          <h2 id="topicPreviewTitle">Возбудимые ткани</h2>
+          <p id="topicPreviewDesc"></p>
+        </div>
+      </div>
+      <div class="preview-stats">
+        <div class="preview-percent">
+          <span class="eyebrow">Знание темы</span>
+          <div class="big-percent"><span id="topicPreviewPct" data-value="0">0</span><small>%</small></div>
+          <span class="preview-note" id="topicPreviewMeta">Ответов пока нет</span>
+        </div>
+        <div class="preview-meter-wrap">
+          <div class="preview-meter"><i id="topicPreviewBar"></i></div>
+          <div class="preview-legend"><span>0%</span><span>70% порог</span><span>100%</span></div>
+        </div>
+      </div>
+      <div class="topic-preview-actions">
+        <button class="btn btn-primary" type="button" data-action="start-topic"><span>Начать тест по теме</span><span aria-hidden="true">→</span></button>
+        <button class="btn" type="button" data-action="back-topics">Назад</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-marked" data-screen="marked" aria-label="Отмеченные вопросы">
+    <div class="subhead">
+      <button class="btn btn-back" type="button" data-action="back-menu"><span aria-hidden="true">←</span> В меню</button>
+      <div class="subhead-titles"><div class="eyebrow">Личный банк</div><h2>Отмеченные вопросы</h2></div>
+      <div class="subhead-spacer" aria-hidden="true"></div>
+    </div>
+    <div class="marked-summary glass">
+      <div class="marked-counter"><span id="markedCount" data-value="0">0</span><small>сохранено</small></div>
+      <p>Только формулировки — без вариантов ответа. Сначала вспомните, потом проверьте себя в тесте.</p>
+      <div class="marked-actions">
+        <button class="btn btn-primary" id="markedStart" type="button" data-action="start-marked"><span>Прорешать отмеченные</span><span aria-hidden="true">→</span></button>
+        <button class="btn btn-danger-ghost" id="markedClear" type="button" data-action="clear-marked">Очистить отмеченные</button>
+      </div>
+    </div>
+    <div class="marked-list" id="markedList"></div>
+  </section>
+
+  <section class="screen" id="screen-history" data-screen="history" aria-label="История прохождений">
+    <div class="subhead">
+      <button class="btn btn-back" type="button" data-action="back-menu"><span aria-hidden="true">←</span> В меню</button>
+      <div class="subhead-titles"><div class="eyebrow">Архив сессий</div><h2>История</h2></div>
+      <div class="subhead-spacer" aria-hidden="true"></div>
+    </div>
+    <div class="history-panel glass">
+      <div class="history-panel-head">
+        <div class="history-total"><strong id="historyTotal" data-value="0">0</strong><span>сессий в архиве</span></div>
+        <button class="btn btn-danger-ghost" id="historyClear" type="button" data-action="clear-history" disabled>Очистить историю</button>
+      </div>
+      <div class="history-list screen-history-list" id="historyList"></div>
+    </div>
+  </section>
+
+  <section class="screen quiz-screen" id="screen-quiz" data-screen="quiz" aria-label="Тестирование">
+    <header class="quiz-top glass">
+      <div class="quiz-progress-wrap">
+        <div class="quiz-counter" id="qCounter">1 / 25</div>
+        <div class="streak" id="streak" aria-label="Серия правильных ответов"><span class="flame" aria-hidden="true">🔥</span><span id="streakCount">×2</span></div>
+      </div>
+      <div class="quiz-center">
+        <div class="timer" id="timer" title="30 секунд на вопрос" aria-label="Осталось 30 секунд">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <defs><linearGradient id="timerGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a98bff"/><stop offset="1" stop-color="#4fe3d0"/></linearGradient></defs>
+            <circle class="timer-track" cx="22" cy="22" r="19"/>
+            <circle class="timer-ring" id="timerRing" cx="22" cy="22" r="19"/>
+          </svg>
+          <span id="timerText">00:30</span>
+        </div>
+      </div>
+      <div class="quiz-actions">
+        <button class="btn btn-mini mark-btn" id="markBtn" type="button" data-action="toggle-mark" aria-pressed="false" aria-label="Отметить вопрос"><span class="mark-star" aria-hidden="true">☆</span><span class="mark-label">Отметить вопрос</span></button>
+        <button class="btn btn-mini btn-danger-ghost" type="button" data-action="exit-quiz">Выйти</button>
+      </div>
+    </header>
+    <main class="quiz-main" id="quizMain">
+      <div class="question-meta"><span class="topic-tag" id="qTopic">Раздел</span><span class="diff-tag" id="qDiff">Уровень 1 / 4</span><span class="quiz-hint-key">A · B · C · D</span></div>
+      <h2 class="question-text" id="qText"></h2>
+      <div class="answers" id="answers" role="group" aria-label="Варианты ответа"></div>
+      <div class="quiz-feedback" id="quizFeedback" aria-live="polite">Выберите один вариант ответа</div>
+    </main>
+  </section>
+
+  <section class="screen" id="screen-results" data-screen="results" aria-label="Итоги теста">
+    <div class="result-wrap glass">
+      <div class="res-tabs" role="tablist" aria-label="Итоги и разбор ошибок">
+        <button class="res-tab is-active" type="button" role="tab" id="tabSummary" aria-selected="true" aria-controls="resultPane" data-action="result-tab" data-tab="summary">Итог</button>
+        <button class="res-tab" type="button" role="tab" id="tabMistakes" aria-selected="false" aria-controls="resultMistakesPane" data-action="result-tab" data-tab="mistakes">Разбор ошибок <span class="res-tab-count" id="resultMistakesTabCount">0</span></button>
+      </div>
+      <div class="res-pane" id="resultPane" role="tabpanel" aria-labelledby="tabSummary">
+        <div class="result-top">
+          <div class="rank-visual">
+            <div class="rank-badge" id="resultRank">S</div>
+            <span class="rank-label" id="resultRankLabel">Почти идеал</span>
+          </div>
+          <div class="result-score">
+            <span class="eyebrow">Результат сессии</span>
+            <div class="result-pct"><span id="resultPct" data-value="0">0</span><small>%</small></div>
+            <p class="result-fraction" id="resultFraction">24 из 25</p>
+          </div>
+        </div>
+        <p class="result-verdict" id="resultVerdict"></p>
+        <div class="result-stats">
+          <div class="result-stat"><span>Затраченное время</span><strong id="resultTime">0 сек</strong></div>
+          <div class="result-stat"><span>Макс. серия огоньков</span><strong id="resultStreak">🔥 × 0</strong></div>
+          <div class="result-stat"><span>Ошибки</span><strong id="resultErrors">0</strong></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="resultNew" type="button" data-action="result-new"><span>Новые тесты</span><span aria-hidden="true">→</span></button>
+          <button class="btn" id="resultAgain" type="button" data-action="result-again">Пройти заново</button>
+          <button class="btn" id="resultMistakes" type="button" data-action="result-mistakes">Работа над ошибками</button>
+          <button class="btn btn-quiet" id="resultMenu" type="button" data-action="result-menu">В меню</button>
+        </div>
+        <p class="result-footnote" id="resultFootnote"></p>
+      </div>
+      <div class="res-pane result-mistakes" id="resultMistakesPane" role="tabpanel" aria-labelledby="tabMistakes" hidden>
+        <p class="result-mistakes-lead" id="resultMistakesLead"></p>
+        <div class="review-list" id="resultMistakesList"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-action="modal-cancel"></div>
+  <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody">
+    <div class="modal-mark" id="modalMark" aria-hidden="true">!</div>
+    <h2 id="modalTitle">Выйти из теста?</h2>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn" id="modalCancel" type="button" data-action="modal-cancel">Продолжить</button>
+      <button class="btn btn-danger" id="modalConfirm" type="button" data-action="modal-confirm">Выйти</button>
+    </div>
+  </div>
+</div>
+
+  <div class="loader" id="loader" hidden aria-live="polite" aria-busy="true">
+    <div class="loader-card">
+      <div class="loader-orbit" aria-hidden="true"><span></span><span></span><span></span><b>ФИЗ</b></div>
+      <div>
+        <div class="loader-title" id="loaderTitle">Подбираем вопросы</div>
+        <div class="loader-sub" id="loaderSub">Взвешенная выборка · ротация ответов</div>
+      </div>
+      <div class="loader-track" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+
+
+<div class="rfx-overlay" id="rankFxOverlay" hidden aria-live="polite" aria-modal="true" role="dialog">
+  <canvas class="rfx-canvas" id="rfxCanvas" aria-hidden="true"></canvas>
+  <svg class="rfx-svg-fx" id="rfxSvgFx" aria-hidden="true">
+    <defs>
+      <filter id="rfxGooey">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"/>
+        <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+      </filter>
+    </defs>
+    <g id="rfxDripGroup" filter="url(#rfxGooey)"></g>
+  </svg>
+  <div class="rfx-vignette" aria-hidden="true"></div>
+  <div class="rfx-scanline" aria-hidden="true"></div>
+  <div class="rfx-stage">
+    <div class="rfx-kicker" id="rfxKicker"></div>
+    <div class="rfx-emblem-wrap">
+      <div class="rfx-ring"></div>
+      <div class="rfx-ring rfx-ring-2"></div>
+      <div class="rfx-rank-letter" id="rfxRankLetter"></div>
+    </div>
+    <div class="rfx-ecg-wrap"><canvas class="rfx-ecg-canvas" id="rfxEcgCanvas"></canvas></div>
+    <div class="rfx-sub" id="rfxSub"></div>
+    <p class="rfx-desc" id="rfxDesc"></p>
+    <button class="rfx-continue" id="rfxContinue" type="button">Смотреть итоги →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
